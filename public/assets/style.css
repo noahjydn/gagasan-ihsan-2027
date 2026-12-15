@@ -213,6 +213,7 @@ main:not(.entry) { animation:page-enter .28s ease both; }
   .hero-tagline { margin-top:1rem; }
   .counts div { display:flex; flex-direction:column; gap:.25rem; padding:.7rem .44rem; }
   .counts dt { font-size:.73rem; }
+  html[lang="en"] .counts dt { font-size:clamp(.62rem, 2.68vw, .73rem); }
   .counts dd { font-size:1.86rem; }
   .pillar-list li { grid-template-columns:2rem minmax(0,1fr) auto; gap:.7rem; }
   .initiative-list li { grid-template-columns:2rem minmax(0,1fr); gap:.37rem .7rem; }
