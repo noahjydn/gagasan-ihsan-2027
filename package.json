@@ -1,0 +1,14 @@
+{
+  "name": "gagasan-ihsan-2027",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24 <25" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "lint": "node scripts/lint.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "qa": "npm run lint && npm test && npm run build"
+  }
+}
