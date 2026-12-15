@@ -63,7 +63,14 @@ for (const group of document.querySelectorAll('[data-filter-group]')) {
   }
   controls.hidden = false;
   search?.addEventListener('input', update);
-  filter.addEventListener('change', update);
+  filter.addEventListener('change', () => {
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const transition = document.startViewTransition(update);
+      transition.ready.catch(() => {});
+    } else {
+      update();
+    }
+  });
 }
 
 const calculator = document.getElementById('rezeki-calculator');

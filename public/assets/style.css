@@ -1,4 +1,3 @@
-@view-transition { navigation: auto; }
 :root {
   --emerald:#103c33;
   --navy:#101c2b;
@@ -186,7 +185,9 @@ tbody th { min-width:9rem; color:var(--emerald); }
 .entry-inner { width:min(100%,42rem); padding:clamp(1.2rem,5vw,3.2rem); border:1px solid var(--gold); }
 .entry h1 { color:var(--ivory); margin-bottom:1rem; }
 .entry .eyebrow,.entry a { color:#efdaa9; }
+main:not(.entry) { animation:page-enter .28s ease both; }
 .entered { animation:rise .42s ease both; }
+@keyframes page-enter { from { opacity:.94; } to { opacity:1; } }
 @keyframes rise { from { transform:translateY(6px); } to { transform:translateY(0); } }
 @media(max-width: 63rem) {
   .desktop-nav { display:none; }
