@@ -1,4 +1,5 @@
-import { cp, mkdir, writeFile, access } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile, access } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { posix, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { site, photos, statuses, initiativeStatus, pillarSlugs, pillars, phases, months, costRows, reservePercent, sponsorTarget, nonBreakfastMonthly, calculatorDefaults } from '../content/site.mjs';
@@ -13,6 +14,11 @@ const base = process.env.IHSAN_SITE_URL || (site.customOrigin ? site.customOrigi
 const siteURL = new URL(base.replace(/\/+$/, '') + '/');
 if (siteURL.protocol !== 'https:' && siteURL.hostname !== 'localhost') throw new Error('The published site URL must use HTTPS.');
 const published = process.env.IHSAN_PUBLICATION === 'approved';
+const [stylesheet, appScript, calculation] = await Promise.all(['style.css','site.mjs','calculator.mjs'].map(file => readFile(resolve(project,'public','assets',file),'utf8')));
+const assetVersion = createHash('sha256').update(JSON.stringify([stylesheet, appScript, calculation])).digest('hex').slice(0, 12);
+const stylesheetPath = 'assets/style.' + assetVersion + '.css';
+const scriptPath = 'assets/site.' + assetVersion + '.mjs';
+const calculationFile = 'calculator.' + assetVersion + '.mjs';
 const contacts = site.contact.filter(entry => entry.label?.ms && entry.label?.en && /^(https:\/\/|mailto:)/.test(entry.url));
 const locales = ['ms', 'en'];
 const routes = {
@@ -90,7 +96,7 @@ function layout({ path, t, name, title, description, alternate, canonical, noind
   const shareAlt = imageFiles.social?.alt[name] ?? site.project + ' · ' + site.name;
   return '<!doctype html><html lang="' + t.locale + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + escape(title) + '</title><meta name="description" content="' + escape(description) + '">' +
     (noindex ? '<meta name="robots" content="noindex,follow">' : '') + '<link rel="canonical" href="' + absolute(canonical) + '">' + hrefs +
-    '<link rel="alternate" hreflang="x-default" href="' + absolute(root ? '' : alternate.ms) + '"><meta property="og:type" content="website"><meta property="og:title" content="' + escape(title) + '"><meta property="og:description" content="' + escape(description) + '"><meta property="og:url" content="' + absolute(canonical) + '"><meta property="og:locale" content="' + (name === 'ms' ? 'ms_MY' : 'en_MY') + '"><meta property="og:image" content="' + absolute(sharePath) + '"><meta property="og:image:alt" content="' + escape(shareAlt) + '"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="' + relative('assets/icon.png') + '"><link rel="stylesheet" href="' + relative('assets/style.css') + '"><script type="module" src="' + relative('assets/site.mjs') + '"></script></head><body' + (root ? ' data-entry' : '') + '>' +
+    '<link rel="alternate" hreflang="x-default" href="' + absolute(root ? '' : alternate.ms) + '"><meta property="og:type" content="website"><meta property="og:title" content="' + escape(title) + '"><meta property="og:description" content="' + escape(description) + '"><meta property="og:url" content="' + absolute(canonical) + '"><meta property="og:locale" content="' + (name === 'ms' ? 'ms_MY' : 'en_MY') + '"><meta property="og:image" content="' + absolute(sharePath) + '"><meta property="og:image:alt" content="' + escape(shareAlt) + '"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="' + relative('assets/icon.png') + '"><link rel="stylesheet" href="' + relative(stylesheetPath) + '"><script type="module" src="' + relative(scriptPath) + '"></script></head><body' + (root ? ' data-entry' : '') + '>' +
     '<a class="skip" href="#main">' + escape(t.actions.skip) + '</a>' + (chrome ? header : '') + '<main id="main" tabindex="-1" class="' + mainClass + '">' + body({ relative, routeHref, to, image, lang, related }) + '</main>' + (chrome ? footer : '') + '</body></html>\n';
 }
 
@@ -234,7 +240,13 @@ async function emit(path, contents) {
 }
 
 await mkdir(output, { recursive:true });
-await cp(resolve(project,'public','assets'), resolve(output,'assets'), { recursive:true });
+await mkdir(resolve(output,'assets'), { recursive:true });
+for (const file of ['icon.png','social-cover.png']) {
+  await cp(resolve(project,'public','assets',file),resolve(output,'assets',file));
+}
+await emit(stylesheetPath,stylesheet);
+await emit(scriptPath,appScript.replace('./calculator.mjs','./' + calculationFile));
+await emit('assets/' + calculationFile,calculation);
 for (const spec of Object.values(imageFiles)) {
   const destination = resolve(output,spec.path);
   await mkdir(dirname(destination), { recursive:true });
