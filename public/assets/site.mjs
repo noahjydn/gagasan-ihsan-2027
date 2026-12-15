@@ -94,7 +94,11 @@ if (calculator) {
     event.preventDefault();
     update(true);
   });
-  calculator.addEventListener('reset', () => queueMicrotask(() => update(false)));
+  calculator.addEventListener('reset', event => {
+    event.preventDefault();
+    for (const input of inputs) input.value = input.defaultValue;
+    update(false);
+  });
   update(false);
 }
 
